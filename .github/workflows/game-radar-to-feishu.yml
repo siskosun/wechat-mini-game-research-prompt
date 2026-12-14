@@ -22,10 +22,21 @@ concurrency:
 
 jobs:
   send:
+    name: Send to Feishu (${{ matrix.bot }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bot: primary
+            webhook_secret: FEISHU_WEBHOOK_URL
+            signing_secret: FEISHU_SIGNING_SECRET
+          - bot: secondary
+            webhook_secret: FEISHU_WEBHOOK_URL_2
+            signing_secret: FEISHU_SIGNING_SECRET_2
     env:
-      FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
-      FEISHU_SIGNING_SECRET: ${{ secrets.FEISHU_SIGNING_SECRET }}
+      FEISHU_WEBHOOK_URL: ${{ secrets[matrix.webhook_secret] }}
+      FEISHU_SIGNING_SECRET: ${{ secrets[matrix.signing_secret] }}
 
     steps:
       - name: Check out repository
@@ -35,10 +46,12 @@ jobs:
 
       - name: Validate secret configuration
         shell: bash
+        env:
+          WEBHOOK_SECRET_NAME: ${{ matrix.webhook_secret }}
         run: |
           set -euo pipefail
           if [ -z "${FEISHU_WEBHOOK_URL}" ]; then
-            echo "FEISHU_WEBHOOK_URL is not configured."
+            echo "::error::${WEBHOOK_SECRET_NAME} is not configured."
             exit 2
           fi
 
